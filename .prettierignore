@@ -1,0 +1,6 @@
+*.md
+package-lock.json
+node_modules/
+dist/
+.wrangler/
+coverage/

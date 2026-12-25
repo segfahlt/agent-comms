@@ -1,0 +1,10 @@
+# Copy to .dev.vars for local development (never commit .dev.vars).
+# Cloudflare Access settings (ADR 0003)
+ACCESS_TEAM_DOMAIN=your-team.cloudflareaccess.com
+ACCESS_AUD=your-access-application-audience-tag
+
+# Clerk settings (ADR 0004)
+CLERK_SECRET_KEY=sk_test_replace_me
+CLERK_JWT_KEY=-----BEGIN PUBLIC KEY-----\nreplace_me\n-----END PUBLIC KEY-----
+CLERK_ADMIN_ROLE=admin
+CLERK_PUBLISHABLE_KEY=pk_test_replace_me
