@@ -305,3 +305,64 @@ export function renderAuditPage(admin: AdminPrincipal, events: AuditLogRecord[])
 
   return layout('Audit log', '/admin/audit', admin, content);
 }
+
+export function renderSignInPage(
+  publishableKey: string | null,
+  frontendApiOrigin: string | null,
+  message?: string,
+): string {
+  const note = message ? `<p class="muted">${escapeHtml(message)}</p>` : '';
+  const clerkBlock =
+    publishableKey && frontendApiOrigin
+      ? `<script async crossorigin="anonymous" data-clerk-publishable-key="${escapeHtml(publishableKey)}" src="${escapeHtml(frontendApiOrigin)}/npm/@clerk/clerk-js@latest/dist/clerk.browser.js" type="text/javascript"></script>
+         <div id="clerk-sign-in"></div>
+         <p class="muted" id="sign-in-status"></p>
+         <script src="/sign-in.js" defer></script>`
+      : `<p class="muted"><code>CLERK_PUBLISHABLE_KEY</code> is not configured on this Worker yet. Set it in <code>cloudflare.config.ts</code> or as a secret to enable browser sign-in.</p>`;
+
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in · agent_comms</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">agent_comms</div>
+  </header>
+  <main class="container">
+    <section class="card">
+      <h1>Sign in</h1>
+      ${note}
+      ${clerkBlock}
+    </section>
+  </main>
+</body>
+</html>`;
+}
+
+export function renderForbiddenPage(message: string): string {
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Forbidden · agent_comms</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">agent_comms</div>
+  </header>
+  <main class="container">
+    <section class="card">
+      <h1>Access denied</h1>
+      <p>${escapeHtml(message)}</p>
+      <p class="muted">Your Clerk user needs <code>{ "role": "admin" }</code> in public metadata.</p>
+    </section>
+  </main>
+</body>
+</html>`;
+}

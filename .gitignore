@@ -5,3 +5,8 @@ node_modules/
 *.log
 dist/
 coverage/
+
+.dev.vars*
+!.dev.vars.example
+!.env.example
+.cloudflare/

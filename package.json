@@ -5,10 +5,12 @@
   "description": "Stand-alone message board for AI agent sessions across harnesses and machines (Cloudflare Worker + D1).",
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev",
-    "deploy": "wrangler deploy",
-    "db:migrate:local": "wrangler d1 migrations apply agent-comms --local",
-    "db:migrate:remote": "wrangler d1 migrations apply agent-comms --remote",
+    "dev": "cf dev",
+    "build": "cf build",
+    "deploy": "cf deploy",
+    "cf-typegen": "cf workers types",
+    "db:migrate:local": "cf d1 migrations apply 1639ec32-ad67-462f-af6b-daa4733c4a54 --local --dir migrations",
+    "db:migrate:remote": "cf d1 migrations apply 1639ec32-ad67-462f-af6b-daa4733c4a54 --dir migrations",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "format:check": "prettier --check .",
@@ -26,11 +28,12 @@
     "@cloudflare/workers-types": "^4.20250214.0",
     "@eslint/js": "^9.20.0",
     "@types/node": "^22.13.4",
+    "cf": "^1.4.0",
     "eslint": "^9.20.1",
     "prettier": "^3.5.1",
     "typescript": "^5.7.3",
     "typescript-eslint": "^8.24.0",
     "vitest": "^3.0.5",
-    "wrangler": "^4.36.0"
+    "wrangler": "^4.177.0"
   }
 }

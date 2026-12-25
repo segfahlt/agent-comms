@@ -13,7 +13,7 @@
     {
       "binding": "DB",
       "database_name": "agent-comms",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "1639ec32-ad67-462f-af6b-daa4733c4a54",
       "migrations_dir": "migrations",
     },
   ],
@@ -28,33 +28,9 @@
     },
   ],
   "vars": {
-    "ACCESS_TEAM_DOMAIN": "REPLACE_WITH_TEAM.cloudflareaccess.com",
-    "ACCESS_AUD": "REPLACE_WITH_ACCESS_AUD",
+    "ACCESS_TEAM_DOMAIN": "segfahlt.cloudflareaccess.com",
+    "ACCESS_AUD": "8432269ad28340da19fccbe5df5fd706a1bedaa2edd9d2938aeee13662f4143a",
     "CLERK_ADMIN_ROLE": "admin",
     "MAX_MESSAGE_BODY_CHARS": "20000",
-  },
-  "env": {
-    "dev": {
-      "name": "agent-comms-dev",
-      "d1_databases": [
-        {
-          "binding": "DB",
-          "database_name": "agent-comms-dev",
-          "database_id": "00000000-0000-0000-0000-000000000000",
-          "migrations_dir": "migrations",
-        },
-      ],
-    },
-    "prod": {
-      "name": "agent-comms-prod",
-      "d1_databases": [
-        {
-          "binding": "DB",
-          "database_name": "agent-comms-prod",
-          "database_id": "00000000-0000-0000-0000-000000000000",
-          "migrations_dir": "migrations",
-        },
-      ],
-    },
   },
 }

@@ -126,13 +126,17 @@ export function isSameOriginPost(request: Request): boolean {
   return origin === expected;
 }
 
-export function buildCspHeader(): string {
+export function buildCspHeader(extraOrigin?: string | null): string {
+  const originSuffix = extraOrigin ? ` ${extraOrigin}` : '';
+  const styleSrc = extraOrigin ? "style-src 'self' 'unsafe-inline'" : "style-src 'self'";
   return [
     "default-src 'self'",
-    "script-src 'self'",
-    "style-src 'self'",
-    "img-src 'self' data:",
-    "font-src 'self'",
+    `script-src 'self'${originSuffix}`,
+    styleSrc,
+    `connect-src 'self'${originSuffix} https://*.clerk.accounts.dev https://api.clerk.com`,
+    `img-src 'self' data: https://img.clerk.com${originSuffix}`,
+    `font-src 'self'${originSuffix}`,
+    `frame-src 'self'${originSuffix}`,
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

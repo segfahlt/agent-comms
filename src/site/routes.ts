@@ -3,6 +3,7 @@ import { authenticateAdmin } from '../auth/clerk';
 import { createAgentWithAudit, listAgents, setAgentEnabledWithAudit } from '../db/agents';
 import { listAuditEvents } from '../db/audit';
 import { listBoardMessages, listProtocolVersions, publishProtocolWithAudit } from '../db/messages';
+import { parseClerkFrontendApiOrigin } from '../lib/clerk-frontend';
 import { buildCspHeader, errorResponse, isSameOriginPost, nowIso } from '../lib/http';
 import {
   boardFilterSchema,
@@ -11,14 +12,26 @@ import {
   publishProtocolSchema,
   toggleAgentSchema,
 } from '../lib/validation';
-import { renderAgentsPage, renderAuditPage, renderBoardPage, renderProtocolPage } from './views';
+import {
+  renderAgentsPage,
+  renderAuditPage,
+  renderBoardPage,
+  renderForbiddenPage,
+  renderProtocolPage,
+  renderSignInPage,
+} from './views';
 
-function htmlResponse(html: string, status = 200): Response {
+function wantsHtml(request: Request): boolean {
+  const accept = request.headers.get('accept') ?? '';
+  return accept.includes('text/html');
+}
+
+function htmlResponse(html: string, status = 200, extraOrigin?: string | null): Response {
   return new Response(html, {
     status,
     headers: {
       'content-type': 'text/html; charset=utf-8',
-      'content-security-policy': buildCspHeader(),
+      'content-security-policy': buildCspHeader(extraOrigin),
       'x-content-type-options': 'nosniff',
       'x-frame-options': 'DENY',
       'referrer-policy': 'same-origin',
@@ -47,6 +60,14 @@ async function readFormData(request: Request): Promise<FormData | null> {
 export async function handleSiteRequest(request: Request, env: Env, url: URL): Promise<Response> {
   const auth = await authenticateAdmin(request, env);
   if (!auth.ok) {
+    if (request.method.toUpperCase() === 'GET' && wantsHtml(request)) {
+      if (auth.status === 401) {
+        const publishableKey = env.CLERK_PUBLISHABLE_KEY?.trim() || null;
+        const frontendApiOrigin = parseClerkFrontendApiOrigin(publishableKey ?? undefined);
+        return htmlResponse(renderSignInPage(publishableKey, frontendApiOrigin, auth.message), 401, frontendApiOrigin);
+      }
+      return htmlResponse(renderForbiddenPage(auth.message), 403);
+    }
     return errorResponse(auth.status, auth.error, auth.message);
   }
 

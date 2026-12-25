@@ -101,6 +101,18 @@ describe('agent_comms Worker end-to-end', () => {
 
     const adminRes = await worker.fetch(new Request(`${BASE_URL}/admin/agents`), env);
     expect(adminRes.status).toBe(401);
+
+    const pk = `pk_test_${btoa('test-app.clerk.accounts.dev$')}`;
+    const htmlRes = await worker.fetch(new Request(`${BASE_URL}/`, { headers: { accept: 'text/html' } }), {
+      ...env,
+      CLERK_PUBLISHABLE_KEY: pk,
+    });
+    expect(htmlRes.status).toBe(401);
+    expect(htmlRes.headers.get('content-type')).toContain('text/html');
+    expect(htmlRes.headers.get('content-security-policy')).toContain('https://test-app.clerk.accounts.dev');
+    const html = await htmlRes.text();
+    expect(html).toContain('id="clerk-sign-in"');
+    expect(html).toContain('/sign-in.js');
   });
 
   it('refuses agent token on admin routes and Clerk session on agent routes', async () => {
