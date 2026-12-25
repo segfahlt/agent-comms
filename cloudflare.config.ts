@@ -6,6 +6,7 @@ export default defineConfig({
     compatibilityDate: '2026-06-20',
     compatibilityFlags: ['nodejs_compat'],
     entrypoint: 'src/index.ts',
+    domains: ['agent-comms.electricblue.ai'],
     assets: {
       runWorkerFirst: ['/', '/api/*', '/admin/*'],
     },

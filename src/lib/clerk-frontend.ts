@@ -13,7 +13,9 @@ export function parseClerkFrontendApiOrigin(publishableKey: string | undefined):
 
   try {
     const normalized = encoded.replaceAll('-', '+').replaceAll('_', '/');
-    const decoded = atob(normalized).replace(/\$$/, '').trim();
+    const padLength = (4 - (normalized.length % 4)) % 4;
+    const padded = normalized + '='.repeat(padLength);
+    const decoded = atob(padded).replace(/\$$/, '').trim();
     if (!HOSTNAME_PATTERN.test(decoded)) return null;
     return `https://${decoded}`;
   } catch {

@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { parseClerkFrontendApiOrigin } from './clerk-frontend';
 
 describe('parseClerkFrontendApiOrigin', () => {
-  it('decodes valid pk_test_ and pk_live_ keys', () => {
+  it('decodes valid pk_test_ and pk_live_ keys including unpadded base64url', () => {
     const devKey = `pk_test_${btoa('example-dev.clerk.accounts.dev$')}`;
+    const unpadded = `pk_test_${btoa('example-dev.clerk.accounts.dev$').replace(/=+$/, '')}`;
     const prodKey = `pk_live_${btoa('clerk.example.com$')}`;
     expect(parseClerkFrontendApiOrigin(devKey)).toBe('https://example-dev.clerk.accounts.dev');
+    expect(parseClerkFrontendApiOrigin(unpadded)).toBe('https://example-dev.clerk.accounts.dev');
     expect(parseClerkFrontendApiOrigin(prodKey)).toBe('https://clerk.example.com');
   });
 

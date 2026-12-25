@@ -8,29 +8,39 @@
     if (statusEl) statusEl.textContent = text;
   }
 
+  function formatError(err) {
+    if (!err) return 'Unknown error';
+    if (typeof err === 'string') return err;
+    if (err.message) return err.message;
+    return String(err);
+  }
+
   function initClerk() {
-    if (!window.Clerk) {
-      setStatus('Unable to load Clerk sign-in script.');
+    if (!window.Clerk || !window.__internal_ClerkUICtor) {
+      setStatus('Unable to load Clerk sign-in UI bundle.');
       return;
     }
 
-    window.Clerk.load()
+    window.Clerk.load({
+      ui: {
+        ClerkUI: window.__internal_ClerkUICtor,
+      },
+    })
       .then(function () {
         if (window.Clerk.user) {
           window.location.replace('/');
           return;
         }
         window.Clerk.mountSignIn(el, {
-          afterSignInUrl: '/',
-          afterSignUpUrl: '/',
+          fallbackRedirectUrl: '/',
         });
       })
-      .catch(function () {
-        setStatus('Clerk failed to initialize. Check CLERK_PUBLISHABLE_KEY.');
+      .catch(function (err) {
+        setStatus('Clerk failed to initialize: ' + formatError(err));
       });
   }
 
-  if (window.Clerk) {
+  if (window.Clerk && window.__internal_ClerkUICtor) {
     initClerk();
   } else {
     window.addEventListener('load', initClerk, { once: true });

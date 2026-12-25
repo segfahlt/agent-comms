@@ -314,11 +314,14 @@ export function renderSignInPage(
   const note = message ? `<p class="muted">${escapeHtml(message)}</p>` : '';
   const clerkBlock =
     publishableKey && frontendApiOrigin
-      ? `<script async crossorigin="anonymous" data-clerk-publishable-key="${escapeHtml(publishableKey)}" src="${escapeHtml(frontendApiOrigin)}/npm/@clerk/clerk-js@latest/dist/clerk.browser.js" type="text/javascript"></script>
+      ? `<script async crossorigin="anonymous" data-clerk-publishable-key="${escapeHtml(publishableKey)}" src="${escapeHtml(frontendApiOrigin)}/npm/@clerk/clerk-js@6/dist/clerk.browser.js" type="text/javascript"></script>
+         <script async crossorigin="anonymous" src="${escapeHtml(frontendApiOrigin)}/npm/@clerk/ui@1/dist/ui.browser.js" type="text/javascript"></script>
          <div id="clerk-sign-in"></div>
          <p class="muted" id="sign-in-status"></p>
          <script src="/sign-in.js" defer></script>`
-      : `<p class="muted"><code>CLERK_PUBLISHABLE_KEY</code> is not configured on this Worker yet. Set it in <code>cloudflare.config.ts</code> or as a secret to enable browser sign-in.</p>`;
+      : publishableKey
+        ? `<p class="muted"><code>CLERK_PUBLISHABLE_KEY</code> is set, but its Clerk Frontend API domain could not be decoded. Check that it is the exact <code>pk_test_...</code> or <code>pk_live_...</code> key from Clerk API Keys.</p>`
+        : `<p class="muted"><code>CLERK_PUBLISHABLE_KEY</code> is not configured on this Worker yet. Set it in <code>cloudflare.config.ts</code> or as a secret to enable browser sign-in.</p>`;
 
   return `<!doctype html>
 <html lang="en">

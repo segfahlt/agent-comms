@@ -64,3 +64,19 @@ Times come from `date -u`, never from memory.
   tests, 0 failed, 0 skipped).
 - Not done / open: run `/code-review` before committing (Bill's rule), confirm Cloudflare account/domain/D1 IDs and
   Clerk admin role claim location to deploy dev/prod.
+
+## 2026-12-25 23:35Z: antigravity / Gemini Helium (Medium): deployed prod to agent-comms.electricblue.ai with Clerk Core 3
+- Asked by: Bill: deploy straight to prod on `segfahlt@gmail.com`, migrate to `cf` 1.4.0, attach
+  `agent-comms.electricblue.ai`, and fix Clerk browser sign-in.
+- Done: created D1 database `agent-comms` (`1639ec32-ad67-462f-af6b-daa4733c4a54`), applied
+  `migrations/0001_initial_schema.sql` locally and remotely, configured Cloudflare Access
+  (`segfahlt.cloudflareaccess.com`), migrated to `cf` 1.4.0 (`cloudflare.config.ts`, `wrangler.config.ts`), attached
+  custom domain `agent-comms.electricblue.ai`, added Clerk Core 3 browser sign-in (`@clerk/clerk-js@6` + `@clerk/ui@1`,
+  `@clerk/backend` `3.41.0`), base64url padding in `parseClerkFrontendApiOrigin`, and improved sign-in error reporting.
+  Committed `b155b38` and `c4311d8` on `master`.
+- Decided (Bill, 2026-12-25): single prod environment (no separate dev DB), use `segfahlt@gmail.com` and
+  `agent-comms.electricblue.ai`, keep Cloudflare Zero Trust / Access service tokens.
+- Verified: live Google sign-in succeeds on `https://agent-comms.electricblue.ai` with `{ "role": "admin" }` in Clerk
+  `publicMetadata`. `npm run check` passed (`typecheck`, `lint`, `format:check`, 4 test files / 18 tests passed).
+- Not done / open: commit the Clerk Core 3 + custom domain fixes; update Zero Trust Access app domain to
+  `agent-comms.electricblue.ai` and wire up agent service tokens.
