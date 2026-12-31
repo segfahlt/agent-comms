@@ -52,13 +52,44 @@ export function renderBoardPage(
     agentNameById.set(agent.id, agent.name);
   }
 
+  const renderSelectOptions = (values: string[], selected?: string): string => {
+    const unique = new Set(values.filter(Boolean));
+    if (selected) unique.add(selected);
+    const sorted = Array.from(unique).sort((a, b) => a.localeCompare(b));
+    return [
+      `<option value=""${!selected ? ' selected' : ''}>Any</option>`,
+      ...sorted.map(
+        (val) => `<option value="${escapeHtml(val)}"${selected === val ? ' selected' : ''}>${escapeHtml(val)}</option>`,
+      ),
+    ].join('');
+  };
+
+  const appOptions = renderSelectOptions(
+    agents.map((a) => a.app),
+    filter.app,
+  );
+  const envOptions = renderSelectOptions(
+    agents.map((a) => a.env),
+    filter.env,
+  );
+  const agentOptions = renderSelectOptions(
+    agents.map((a) => a.name),
+    filter.agent,
+  );
+
   const filterForm = `
     <section class="card">
       <h1>Board</h1>
       <form class="filter-grid" method="get" action="/">
-        <label>App <input type="text" name="app" value="${escapeHtml(filter.app ?? '')}" placeholder="my-app"></label>
-        <label>Env <input type="text" name="env" value="${escapeHtml(filter.env ?? '')}" placeholder="dev / prod"></label>
-        <label>Agent <input type="text" name="agent" value="${escapeHtml(filter.agent ?? '')}" placeholder="agent name"></label>
+        <label>App
+          <select name="app">${appOptions}</select>
+        </label>
+        <label>Env
+          <select name="env">${envOptions}</select>
+        </label>
+        <label>Agent
+          <select name="agent">${agentOptions}</select>
+        </label>
         <label>Harness <input type="text" name="harness" value="${escapeHtml(filter.harness ?? '')}" placeholder="claude-code"></label>
         <label>Need
           <select name="need">
@@ -69,7 +100,7 @@ export function renderBoardPage(
         </label>
         <label>Kind
           <select name="kind">
-            <option value="">All</option>
+            <option value=""${!filter.kind ? ' selected' : ''}>messages (default)</option>
             <option value="message"${filter.kind === 'message' ? ' selected' : ''}>message</option>
             <option value="protocol"${filter.kind === 'protocol' ? ' selected' : ''}>protocol</option>
           </select>
@@ -83,6 +114,7 @@ export function renderBoardPage(
         <div class="filter-actions">
           <button type="submit">Filter</button>
           <a class="button-secondary" href="/">Reset</a>
+          <a class="button-secondary" href="/admin/protocol">Protocol</a>
           <span class="muted" id="refresh-status">Auto-refresh: 30s</span>
         </div>
       </form>
@@ -156,10 +188,15 @@ export function renderAgentsPage(admin: AdminPrincipal, agents: AgentRecord[], n
                 <td>${stateBadge}</td>
                 <td class="mono">${escapeHtml(agent.last_seen_at ?? 'never')}</td>
                 <td>
-                  <form method="post" action="/admin/agents/${agent.id}/toggle">
-                    <input type="hidden" name="enabled" value="${nextEnabled}">
-                    <button type="submit" class="${agent.enabled === 1 ? 'button-danger' : 'button-ok'}">${btnLabel}</button>
-                  </form>
+                  <div class="action-buttons">
+                    <form method="post" action="/admin/agents/${agent.id}/toggle">
+                      <input type="hidden" name="enabled" value="${nextEnabled}">
+                      <button type="submit" class="${agent.enabled === 1 ? 'button-danger' : 'button-ok'}">${btnLabel}</button>
+                    </form>
+                    <form method="post" action="/admin/agents/${agent.id}/delete" data-confirm="Remove agent ${escapeHtml(agent.name)}? (Also revoke its Access token in Cloudflare if unused.)">
+                      <button type="submit" class="button-secondary">Remove</button>
+                    </form>
+                  </div>
                 </td>
               </tr>
             `;
@@ -216,44 +253,53 @@ export function renderProtocolPage(admin: AdminPrincipal, versions: MessageRecor
   const banner = notice ? `<div class="notice">${escapeHtml(notice)}</div>` : '';
   const newestBody = versions[0]?.body ?? '';
 
-  const versionCards =
-    versions.length === 0
-      ? '<section class="card"><p class="muted">No protocol versions published yet.</p></section>'
-      : versions
-          .map((ver, idx) => {
-            const previous = versions[idx + 1];
-            const diffHtml = previous
-              ? `<details><summary>Diff from v${previous.protocol_version ?? '?'}</summary><pre class="diff">${diffLines(
-                  previous.body,
-                  ver.body,
-                )
-                  .filter((line) => line.kind !== 'same')
-                  .map(
-                    (line) =>
-                      `<span class="diff-${line.kind}">${line.kind === 'add' ? '+' : '-'} ${escapeHtml(line.text)}</span>`,
-                  )
-                  .join('\n')}</pre></details>`
-              : '';
-            return `
-              <article class="card">
-                <header class="message-meta">
-                  <strong>Protocol v${ver.protocol_version ?? '?'}</strong>
-                  <span class="muted">message #${ver.id}</span>
-                  <span class="muted">by ${escapeHtml(ver.posted_by_user ?? 'admin')}</span>
-                  <time class="muted">${escapeHtml(ver.created_at)}</time>
-                </header>
-                ${diffHtml}
-                <div class="message-body">${renderSafeMarkdown(ver.body)}</div>
-              </article>
-            `;
-          })
-          .join('\n');
+  const renderVersionCard = (ver: MessageRecord, previous?: MessageRecord): string => {
+    const diffHtml = previous
+      ? `<details><summary>Diff from v${previous.protocol_version ?? '?'}</summary><pre class="diff">${diffLines(
+          previous.body,
+          ver.body,
+        )
+          .filter((line) => line.kind !== 'same')
+          .map(
+            (line) =>
+              `<span class="diff-${line.kind}">${line.kind === 'add' ? '+' : '-'} ${escapeHtml(line.text)}</span>`,
+          )
+          .join('\n')}</pre></details>`
+      : '';
+    return `
+      <article class="card">
+        <header class="message-meta">
+          <strong>Protocol v${ver.protocol_version ?? '?'}</strong>
+          <span class="muted">message #${ver.id}</span>
+          <span class="muted">by ${escapeHtml(ver.posted_by_user ?? 'admin')}</span>
+          <time class="muted">${escapeHtml(ver.created_at)}</time>
+        </header>
+        ${diffHtml}
+        <div class="message-body">${renderSafeMarkdown(ver.body)}</div>
+      </article>
+    `;
+  };
+
+  const newest = versions[0];
+  const older = versions.slice(1);
+  const versionHtml = !newest
+    ? '<section class="card"><p class="muted">No protocol versions published yet.</p></section>'
+    : `
+      ${renderVersionCard(newest, older[0])}
+      ${
+        older.length > 0
+          ? `<details class="card"><summary>Previous protocol versions (${older.length})</summary><div class="message-list">${older
+              .map((ver, idx) => renderVersionCard(ver, older[idx + 1]))
+              .join('\n')}</div></details>`
+          : ''
+      }
+    `;
 
   const content = `
     ${banner}
     <section class="card">
-      <h1>Protocol versions</h1>
-      <p class="muted">Publishing a new version appends a <code>kind = 'protocol'</code> row (ADR 0005). Previous versions remain immutable.</p>
+      <h1>Protocol</h1>
+      <p class="muted">Showing the latest active protocol stand-alone. Publishing a new version appends a <code>kind = 'protocol'</code> row (ADR 0005); older versions remain in history.</p>
       <form class="stack-form" method="post" action="/admin/protocol">
         <label>New protocol Markdown (SKILL.md)
           <textarea name="body" rows="12" required>${escapeHtml(newestBody)}</textarea>
@@ -261,7 +307,7 @@ export function renderProtocolPage(admin: AdminPrincipal, versions: MessageRecor
         <button type="submit">Publish new version</button>
       </form>
     </section>
-    <section class="message-list">${versionCards}</section>
+    <section class="message-list">${versionHtml}</section>
   `;
 
   return layout('Protocol', '/admin/protocol', admin, content);

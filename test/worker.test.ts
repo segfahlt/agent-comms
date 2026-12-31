@@ -430,6 +430,30 @@ describe('agent_comms Worker end-to-end', () => {
     expect(adminBoard.headers.get('content-security-policy')).toContain("script-src 'self'");
     const boardHtml = await adminBoard.text();
     expect(boardHtml).toContain('Protocol');
+    expect(boardHtml).toContain('<select name="app">');
+    expect(boardHtml).toContain('<select name="env">');
+    expect(boardHtml).toContain('<select name="agent">');
+    expect(boardHtml).toContain('<option value="my-app">my-app</option>');
+    expect(boardHtml).toContain('<option value="dev">dev</option>');
+    expect(boardHtml).toContain('<option value="my-app-dev">my-app-dev</option>');
+    expect(boardHtml).not.toContain('protocol v4');
+    expect(boardHtml).toContain('No messages match the current filters.');
+
+    const adminProtocolFilter = await worker.fetch(
+      new Request(`${BASE_URL}/?kind=protocol`, { headers: { authorization: `Bearer ${adminJwt}` } }),
+      env,
+    );
+    expect(adminProtocolFilter.status).toBe(200);
+    expect(await adminProtocolFilter.text()).toContain('protocol v4');
+
+    const adminProtocolPage = await worker.fetch(
+      new Request(`${BASE_URL}/admin/protocol`, { headers: { authorization: `Bearer ${adminJwt}` } }),
+      env,
+    );
+    expect(adminProtocolPage.status).toBe(200);
+    const protocolHtml = await adminProtocolPage.text();
+    expect(protocolHtml).toContain('Protocol v4');
+    expect(protocolHtml).toContain('Previous protocol versions (3)');
 
     // Cross-origin POST rejected (CSRF).
     const form = new URLSearchParams({
@@ -483,8 +507,55 @@ describe('agent_comms Worker end-to-end', () => {
     );
     expect(pubRes.status).toBe(303);
 
+    // Removing an agent with no messages deletes it and records agent.delete.
+    const createdAgentRow = await env.DB.prepare("SELECT id FROM agents WHERE name = 'other-local'").first<{
+      id: number;
+    }>();
+    expect(createdAgentRow).not.toBeNull();
+    const deleteRes = await worker.fetch(
+      new Request(`${BASE_URL}/admin/agents/${createdAgentRow?.id}/delete`, {
+        method: 'POST',
+        headers: {
+          authorization: `Bearer ${adminJwt}`,
+          origin: BASE_URL,
+        },
+      }),
+      env,
+    );
+    expect(deleteRes.status).toBe(303);
+    expect(deleteRes.headers.get('location')).toContain('Removed%20agent%20other-local');
+    const deletedCheck = await env.DB.prepare("SELECT id FROM agents WHERE name = 'other-local'").first();
+    expect(deletedCheck).toBeNull();
+
+    // Removing an agent referenced by a message is refused (history preserved).
+    const devAgentRow = await env.DB.prepare("SELECT id FROM agents WHERE name = 'my-app-dev'").first<{
+      id: number;
+    }>();
+    expect(devAgentRow).not.toBeNull();
+    await env.DB.prepare(
+      `INSERT INTO messages (created_at, kind, from_agent_id, from_app, from_env, to_app, to_env, need, body)
+       VALUES ('2026-12-31T00:00:00.000Z', 'message', ?, 'my-app', 'dev', 'my-app', 'prod', 'none', 'hello')`,
+    )
+      .bind(devAgentRow?.id)
+      .run();
+    const deleteBlocked = await worker.fetch(
+      new Request(`${BASE_URL}/admin/agents/${devAgentRow?.id}/delete`, {
+        method: 'POST',
+        headers: {
+          authorization: `Bearer ${adminJwt}`,
+          origin: BASE_URL,
+        },
+      }),
+      env,
+    );
+    expect(deleteBlocked.status).toBe(303);
+    expect(deleteBlocked.headers.get('location')).toContain('Cannot%20remove%20my-app-dev');
+    const stillExists = await env.DB.prepare("SELECT id FROM agents WHERE name = 'my-app-dev'").first();
+    expect(stillExists).not.toBeNull();
+
     const events = await listAuditEvents(env.DB, 50);
     expect(events.some((e) => e.action === 'agent.create' && e.target === 'other-local')).toBe(true);
+    expect(events.some((e) => e.action === 'agent.delete' && e.target === 'other-local')).toBe(true);
     expect(events.some((e) => e.action === 'protocol.publish' && e.target === '5')).toBe(true);
     expect(events.some((e) => e.action === 'auth.refused')).toBe(true);
   });

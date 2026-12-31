@@ -1,6 +1,6 @@
 import type { Env } from '../env';
 import { authenticateAdmin } from '../auth/clerk';
-import { createAgentWithAudit, listAgents, setAgentEnabledWithAudit } from '../db/agents';
+import { createAgentWithAudit, deleteAgentWithAudit, listAgents, setAgentEnabledWithAudit } from '../db/agents';
 import { listAuditEvents } from '../db/audit';
 import { listBoardMessages, listProtocolVersions, publishProtocolWithAudit } from '../db/messages';
 import { parseClerkFrontendApiOrigin } from '../lib/clerk-frontend';
@@ -169,6 +169,32 @@ export async function handleSiteRequest(request: Request, env: Env, url: URL): P
 
     const label = parsedBody.data.enabled === 1 ? 'Agent+enabled' : 'Agent+disabled';
     return redirectResponse(`/admin/agents?notice=${label}`);
+  }
+
+  const deleteMatch = /^\/admin\/agents\/([^/]+)\/delete$/.exec(path);
+  if (method === 'POST' && deleteMatch?.[1]) {
+    const parsedId = positiveIdParamSchema.safeParse(deleteMatch[1]);
+    if (!parsedId.success) {
+      return errorResponse(400, 'invalid_id', 'Agent id must be a positive integer.');
+    }
+
+    const result = await deleteAgentWithAudit(env.DB, {
+      agentId: parsedId.data,
+      now: nowIso(),
+      actorUserId: auth.admin.userId,
+    });
+    if (result.status === 'not_found') {
+      return errorResponse(404, 'not_found', `Agent ${parsedId.data} was not found.`);
+    }
+    if (result.status === 'has_messages') {
+      const msg = encodeURIComponent(
+        `Cannot remove ${result.name}: referenced by ${result.count} message(s). Disable it instead.`,
+      );
+      return redirectResponse(`/admin/agents?notice=${msg}`);
+    }
+
+    const msg = encodeURIComponent(`Removed agent ${result.name}. Revoke its Access token in Cloudflare if unused.`);
+    return redirectResponse(`/admin/agents?notice=${msg}`);
   }
 
   if (method === 'GET' && path === '/admin/protocol') {

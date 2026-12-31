@@ -210,6 +210,8 @@ export async function listBoardMessages(db: D1Database, filter: BoardFilter, lim
   if (filter.kind) {
     clauses.push('m.kind = ?');
     binds.push(filter.kind);
+  } else {
+    clauses.push("m.kind = 'message'");
   }
   if (filter.app) {
     clauses.push('(m.from_app = ? OR m.to_app = ?)');

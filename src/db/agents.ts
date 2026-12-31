@@ -103,3 +103,49 @@ export async function setAgentEnabledWithAudit(db: D1Database, params: SetAgentE
   const [updateResult] = await db.batch([updateStmt, auditStmt]);
   return (updateResult?.meta.changes ?? 0) > 0;
 }
+
+export interface DeleteAgentParams {
+  agentId: number;
+  now: string;
+  actorUserId: string;
+}
+
+export type DeleteAgentResult =
+  | { status: 'deleted'; name: string }
+  | { status: 'not_found' }
+  | { status: 'has_messages'; name: string; count: number };
+
+export async function deleteAgentWithAudit(db: D1Database, params: DeleteAgentParams): Promise<DeleteAgentResult> {
+  const agent = await getAgentById(db, params.agentId);
+  if (!agent) return { status: 'not_found' };
+
+  const ref = await db
+    .prepare('SELECT COUNT(*) AS count FROM messages WHERE from_agent_id = ? OR read_by_agent_id = ?')
+    .bind(params.agentId, params.agentId)
+    .first<{ count: number }>();
+  const refCount = ref?.count ?? 0;
+  if (refCount > 0) {
+    return { status: 'has_messages', name: agent.name, count: refCount };
+  }
+
+  const detail = JSON.stringify({
+    name: agent.name,
+    app: agent.app,
+    env: agent.env,
+    harness: agent.harness,
+  });
+
+  const deleteStmt = db.prepare('DELETE FROM agents WHERE id = ?').bind(params.agentId);
+  const auditStmt = db
+    .prepare(
+      `INSERT INTO audit_log (at, actor, action, target, detail)
+       VALUES (?, ?, 'agent.delete', ?, ?)`,
+    )
+    .bind(params.now, params.actorUserId, agent.name, detail);
+
+  const [deleteResult] = await db.batch([deleteStmt, auditStmt]);
+  if ((deleteResult?.meta.changes ?? 0) === 0) {
+    return { status: 'not_found' };
+  }
+  return { status: 'deleted', name: agent.name };
+}

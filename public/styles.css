@@ -190,6 +190,13 @@ button,
   background: var(--ok);
 }
 
+.action-buttons {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
 .badge {
   font-size: 0.75rem;
   padding: 0.1rem 0.45rem;
