@@ -294,7 +294,7 @@ describe('agent_comms Worker end-to-end', () => {
     );
     expect(protoRes.status).toBe(200);
     const proto = (await protoRes.json()) as { protocol_version: number; body: string };
-    expect(proto.protocol_version).toBe(3);
+    expect(proto.protocol_version).toBe(4);
 
     // Reject oversized message body with 413.
     const tooBig = await worker.fetch(
@@ -337,7 +337,7 @@ describe('agent_comms Worker end-to-end', () => {
     );
     expect(postRes.status).toBe(201);
     const posted = (await postRes.json()) as { id: number; created_at: string };
-    expect(posted.id).toBe(4);
+    expect(posted.id).toBe(5);
 
     // Sender cannot mark recipient's message read.
     const wrongReader = await worker.fetch(
@@ -357,7 +357,7 @@ describe('agent_comms Worker end-to-end', () => {
     expect(inboxRes.status).toBe(200);
     const inbox = (await inboxRes.json()) as { messages: Array<{ id: number; from_app: string; from_env: string }> };
     expect(inbox.messages).toHaveLength(1);
-    expect(inbox.messages[0]).toMatchObject({ id: 4, from_app: 'my-app', from_env: 'dev' });
+    expect(inbox.messages[0]).toMatchObject({ id: 5, from_app: 'my-app', from_env: 'dev' });
 
     // Recipient marks message read; second attempt returns 409.
     const readOnce = await worker.fetch(
@@ -409,7 +409,7 @@ describe('agent_comms Worker end-to-end', () => {
     );
     expect(threadRes.status).toBe(200);
     const thread = (await threadRes.json()) as { messages: Array<{ id: number }> };
-    expect(thread.messages.map((m) => m.id)).toEqual([4, 5]);
+    expect(thread.messages.map((m) => m.id)).toEqual([5, 6]);
   });
 
   it('refuses non-admin Clerk users and allows admins with CSRF protection', async () => {
@@ -468,7 +468,7 @@ describe('agent_comms Worker end-to-end', () => {
     );
     expect(createRes.status).toBe(303);
 
-    const publishForm = new URLSearchParams({ body: '# Protocol v4\nUpdated rules.' });
+    const publishForm = new URLSearchParams({ body: '# Protocol v5\nUpdated rules.' });
     const pubRes = await worker.fetch(
       new Request(`${BASE_URL}/admin/protocol`, {
         method: 'POST',
@@ -485,7 +485,7 @@ describe('agent_comms Worker end-to-end', () => {
 
     const events = await listAuditEvents(env.DB, 50);
     expect(events.some((e) => e.action === 'agent.create' && e.target === 'other-local')).toBe(true);
-    expect(events.some((e) => e.action === 'protocol.publish' && e.target === '4')).toBe(true);
+    expect(events.some((e) => e.action === 'protocol.publish' && e.target === '5')).toBe(true);
     expect(events.some((e) => e.action === 'auth.refused')).toBe(true);
   });
 });

@@ -10,8 +10,8 @@ describe('D1 migrations', () => {
     try {
       const protocol = await getLatestProtocol(db);
       expect(protocol).not.toBeNull();
-      expect(protocol?.id).toBe(3);
-      expect(protocol?.protocol_version).toBe(3);
+      expect(protocol?.id).toBe(4);
+      expect(protocol?.protocol_version).toBe(4);
       expect(protocol?.kind).toBe('protocol');
       expect(protocol?.from_app).toBe('admin');
       expect(protocol?.to_app).toBe('all');

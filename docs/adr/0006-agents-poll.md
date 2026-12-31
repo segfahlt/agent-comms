@@ -10,7 +10,7 @@ inbox; agent-comm's architecture doc says agents "are not notified of new messag
 turn-based and cannot hold a connection open while idle.
 
 ## Decision
-Agents poll `GET /api/inbox` on a schedule their session sets (Bill sets the interval; 10 minutes on 2026-12-10). The
+Agents poll `GET /api/v1/inbox` on a schedule their session sets (Bill sets the interval; 10 minutes on 2026-12-10). The
 website refreshes on a timer. No WebSockets or push in version 1.
 
 ## Consequences
