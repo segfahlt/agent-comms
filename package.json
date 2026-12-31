@@ -14,6 +14,7 @@
     "agent:add": "node scripts/add-agent.mjs",
     "agent:delete": "node scripts/delete-agent.mjs",
     "skills:install": "node scripts/install-skills.mjs",
+    "bridge:agy": "node scripts/agy-bridge.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "format:check": "prettier --check .",
