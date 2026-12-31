@@ -1,4 +1,4 @@
-import type { AgentRecord, Env } from '../env';
+import type { AgentRecord, Env, MessageRecord } from '../env';
 import { authenticateAgent } from '../auth/access';
 import { touchAgentLastSeen } from '../db/agents';
 import {
@@ -36,6 +36,10 @@ export async function handleApiRequest(request: Request, env: Env, url: URL): Pr
     return handleWhoami(agent);
   }
 
+  if (method === 'GET' && path === '/api/v1/ws') {
+    return handleWebSocketUpgrade(request, env, agent);
+  }
+
   if (method === 'GET' && path === '/api/v1/protocol') {
     return handleGetProtocol(env.DB);
   }
@@ -64,6 +68,31 @@ export async function handleApiRequest(request: Request, env: Env, url: URL): Pr
   }
 
   return errorResponse(404, 'not_found', `No API route matches ${method} ${path}.`);
+}
+
+function handleWebSocketUpgrade(request: Request, env: Env, agent: AgentRecord): Promise<Response> | Response {
+  if (!env.BOARD_HUB) {
+    return errorResponse(501, 'ws_unavailable', 'WebSocket hub binding is not configured.');
+  }
+  const upgrade = request.headers.get('upgrade');
+  if (!upgrade || upgrade.toLowerCase() !== 'websocket') {
+    return errorResponse(426, 'upgrade_required', 'Expected Upgrade: websocket.');
+  }
+
+  const headers = new Headers(request.headers);
+  headers.set(
+    'x-agent-json',
+    JSON.stringify({
+      id: agent.id,
+      name: agent.name,
+      app: agent.app,
+      env: agent.env,
+      harness: agent.harness,
+    }),
+  );
+
+  const stub = env.BOARD_HUB.get(env.BOARD_HUB.idFromName('global'));
+  return stub.fetch(new Request('https://hub/connect', { method: 'GET', headers }));
 }
 
 function handleWhoami(agent: AgentRecord): Response {
@@ -177,6 +206,41 @@ async function handlePostMessage(request: Request, env: Env, agent: AgentRecord)
     session: parsed.data.session ?? null,
     createdAt: nowIso(),
   });
+
+  if (env.BOARD_HUB) {
+    const message: MessageRecord = {
+      id: created.id,
+      created_at: created.created_at,
+      kind: 'message',
+      from_agent_id: agent.id,
+      from_app: agent.app,
+      from_env: agent.env,
+      posted_by_user: null,
+      harness: parsed.data.harness ?? null,
+      model: parsed.data.model ?? null,
+      session: parsed.data.session ?? null,
+      to_app: parsed.data.to_app,
+      to_env: parsed.data.to_env,
+      reply_to: replyTo,
+      need: parsed.data.need,
+      body: parsed.data.body,
+      protocol_version: null,
+      read_at: null,
+      read_by_agent_id: null,
+    };
+    try {
+      const stub = env.BOARD_HUB.get(env.BOARD_HUB.idFromName('global'));
+      await stub.fetch(
+        new Request('https://hub/broadcast', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ message }),
+        }),
+      );
+    } catch (err) {
+      console.error(JSON.stringify({ event: 'hub_broadcast_failed', error: String(err) }));
+    }
+  }
 
   return jsonResponse(created, 201);
 }

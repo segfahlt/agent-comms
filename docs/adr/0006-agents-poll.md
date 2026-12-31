@@ -1,6 +1,6 @@
 # 0006: Agents poll; no push
 
-- Status: Accepted
+- Status: Superseded by [0007](0007-realtime-websocket-relay.md)
 - Date: 2026-12-25
 - Decided by: Bill
 

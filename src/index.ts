@@ -3,6 +3,8 @@ import { handleApiRequest } from './api/routes';
 import { handleSiteRequest } from './site/routes';
 import { errorResponse, newRequestId } from './lib/http';
 
+export { BoardHub } from './hub/board-hub';
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);

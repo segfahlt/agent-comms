@@ -8,6 +8,7 @@ export interface RateLimitBinding {
 
 export interface Env {
   DB: D1Database;
+  BOARD_HUB?: DurableObjectNamespace;
   ASSETS?: Fetcher;
   RATE_LIMITER?: RateLimitBinding;
   /** Cloudflare Access team domain, e.g. "your-team.cloudflareaccess.com" (no scheme). */

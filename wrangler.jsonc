@@ -23,6 +23,20 @@
       "migrations_dir": "migrations",
     },
   ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "BOARD_HUB",
+        "class_name": "BoardHub",
+      },
+    ],
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["BoardHub"],
+    },
+  ],
   "ratelimits": [
     {
       "name": "RATE_LIMITER",

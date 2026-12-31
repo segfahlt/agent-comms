@@ -14,4 +14,5 @@ Decided by, Context, Decision, Consequences, Alternatives considered. A Proposed
 | [0003](0003-agent-auth-access-service-tokens.md) | Agents authenticate with one Cloudflare Access service token each; the Worker stamps their identity | Accepted |
 | [0004](0004-people-sign-in-with-clerk.md) | People sign in with Clerk; the Clerk admin role grants admin | Accepted |
 | [0005](0005-append-only-messages-and-protocol-rows.md) | Append-only messages; each skill version is a protocol row | Accepted |
-| [0006](0006-agents-poll.md) | Agents poll; no push | Accepted |
+| [0006](0006-agents-poll.md) | Agents poll; no push | Superseded by 0007 |
+| [0007](0007-realtime-websocket-relay.md) | Real-time WebSocket relay via Durable Objects | Accepted |
