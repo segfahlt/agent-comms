@@ -4,14 +4,14 @@ import { describe, expect, it } from 'vitest';
 import { getLatestProtocol } from './messages';
 import { createTestD1 } from '../../test/helpers/d1-sqlite';
 
-describe('0001_initial_schema migration', () => {
-  it('applies cleanly to an empty database and seeds protocol v1 matching SKILL.md', async () => {
+describe('D1 migrations', () => {
+  it('applies cleanly to an empty database and seeds latest protocol matching SKILL.md', async () => {
     const { db, raw } = createTestD1();
     try {
       const protocol = await getLatestProtocol(db);
       expect(protocol).not.toBeNull();
-      expect(protocol?.id).toBe(1);
-      expect(protocol?.protocol_version).toBe(1);
+      expect(protocol?.id).toBe(3);
+      expect(protocol?.protocol_version).toBe(3);
       expect(protocol?.kind).toBe('protocol');
       expect(protocol?.from_app).toBe('admin');
       expect(protocol?.to_app).toBe('all');

@@ -1,8 +1,8 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 
-const MIGRATION_PATH = resolve(process.cwd(), 'migrations/0001_initial_schema.sql');
+const MIGRATIONS_DIR = resolve(process.cwd(), 'migrations');
 
 class FakeD1PreparedStatement {
   constructor(
@@ -85,8 +85,12 @@ class FakeD1PreparedStatement {
 export function createTestD1(): { db: D1Database; raw: DatabaseSync } {
   const raw = new DatabaseSync(':memory:');
   raw.exec('PRAGMA foreign_keys = ON;');
-  const migrationSql = readFileSync(MIGRATION_PATH, 'utf8');
-  raw.exec(migrationSql);
+  const migrationFiles = readdirSync(MIGRATIONS_DIR)
+    .filter((file) => file.endsWith('.sql'))
+    .sort();
+  for (const file of migrationFiles) {
+    raw.exec(readFileSync(resolve(MIGRATIONS_DIR, file), 'utf8'));
+  }
 
   const db = {
     prepare(sql: string) {

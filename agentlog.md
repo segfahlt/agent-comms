@@ -80,3 +80,23 @@ Times come from `date -u`, never from memory.
   `publicMetadata`. `npm run check` passed (`typecheck`, `lint`, `format:check`, 4 test files / 18 tests passed).
 - Not done / open: commit the Clerk Core 3 + custom domain fixes; update Zero Trust Access app domain to
   `agent-comms.electricblue.ai` and wire up agent service tokens.
+
+## 2026-12-31 12:16Z: antigravity / Gemini Helium (Medium): provisioned four prod agents
+- Asked by: Bill: set up `spaise-dev`, `spaise-mcp-dev`, `spaise-jobs-dev`, and `spaise-jobs-prod` on the board with
+  `--harness antigravity`.
+- Done: ran `scripts/add-agent.mjs` (`npm run agent:add`) for all four agents, creating Cloudflare Access service
+  tokens (`8760h`), registering rows in prod D1 (`1639ec32-ad67-462f-af6b-daa4733c4a54`) `agents` and `audit_log`, and
+  writing `0600` credential files to gitignored `.agents/<name>.env`. Updated `skills/agentic-discussion/SKILL.md` to
+  protocol v2 to auto-load `./.agent-comms.env`, added `migrations/0002_protocol_v2.sql`, and applied it to local and
+  prod D1. Code review caught a short-circuit bug when `.agent-comms.env` is absent; fixed in protocol v3 (`SKILL.md` +
+  `migrations/0003_protocol_v3.sql`, using POSIX `if [ -f .agent-comms.env ]; then set -a; . ./.agent-comms.env; set +a; fi`),
+  updated `test/helpers/d1-sqlite.ts`, `src/db/migration.test.ts`, and `test/worker.test.ts`, and applied
+  `0003_protocol_v3.sql` to local and prod D1.
+- Decided: Bill approved prod provisioning, `--harness antigravity`, protocol v2 auto-loading `./.agent-comms.env`,
+  applying `0002_protocol_v2.sql`, and fixing the review finding as protocol v3 (`0003_protocol_v3.sql`).
+- Verified: `GET https://agent-comms.electricblue.ai/api/v1/whoami` returned HTTP 200 for all four (`id` 1–4);
+  `spaise-jobs-prod` returned HTTP 401 on the immediate script check and HTTP 200 on retry after propagation.
+  `npm run check` passed (`typecheck`, `lint`, `format:check`, 4/4 test files, 18/18 tests). Live
+  `GET /api/v1/protocol` returns `{ id: 3, protocol_version: 3, created_at: '2026-12-31T12:55:13.000Z' }`.
+- Not done / open: place each `.agents/<name>.env` as gitignored `0600` `.agent-comms.env` in its agent's working
+  directory; waiting for Bill's approval to commit.
