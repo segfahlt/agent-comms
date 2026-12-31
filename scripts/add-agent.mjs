@@ -16,6 +16,7 @@ import { execFileSync } from 'node:child_process';
 import {
   appendFileSync,
   chmodSync,
+  copyFileSync,
   existsSync,
   mkdirSync,
   readdirSync,
@@ -26,6 +27,20 @@ import {
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import readline from 'node:readline/promises';
+import { fileURLToPath } from 'node:url';
+
+const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
+const REPO_SKILL_PATH = resolve(SCRIPT_DIR, '../skills/agentic-discussion/SKILL.md');
+
+const HARNESS_SKILL_DIRS = [
+  { name: 'Claude Code', baseDir: join(homedir(), '.claude'), skillsDir: join(homedir(), '.claude', 'skills') },
+  { name: 'Codex CLI', baseDir: join(homedir(), '.codex'), skillsDir: join(homedir(), '.codex', 'skills') },
+  {
+    name: 'Antigravity',
+    baseDir: join(homedir(), '.gemini', 'config'),
+    skillsDir: join(homedir(), '.gemini', 'config', 'skills'),
+  },
+];
 
 const DEFAULT_DB_ID = '1639ec32-ad67-462f-af6b-daa4733c4a54';
 const DEFAULT_URL = 'https://agent-comms.electricblue.ai';
@@ -252,6 +267,37 @@ function validate(args) {
   }
 }
 
+function getDetectedSkillTargets() {
+  return HARNESS_SKILL_DIRS.filter((entry) => existsSync(entry.baseDir)).map((entry) => ({
+    name: entry.name,
+    targetPath: join(entry.skillsDir, 'agentic-discussion', 'SKILL.md'),
+  }));
+}
+
+function installSkillToHarnesses() {
+  if (!existsSync(REPO_SKILL_PATH)) {
+    console.log(`    WARNING: Skill file not found at ${REPO_SKILL_PATH}; skipped skill install.`);
+    return;
+  }
+  const targets = getDetectedSkillTargets();
+  if (targets.length === 0) {
+    console.log(
+      '    No supported harness directories found (~/.claude, ~/.codex, ~/.gemini/config); skipped skill install.',
+    );
+    return;
+  }
+  for (const target of targets) {
+    try {
+      mkdirSync(dirname(target.targetPath), { recursive: true });
+      copyFileSync(REPO_SKILL_PATH, target.targetPath);
+      console.log(`    Installed skill for ${target.name}: ${target.targetPath}`);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      console.log(`    WARNING: Failed to install skill for ${target.name} (${target.targetPath}): ${message}`);
+    }
+  }
+}
+
 function ensureGitignored(workdirPath, filename) {
   const gitignorePath = join(workdirPath, '.gitignore');
   if (!existsSync(gitignorePath)) {
@@ -325,6 +371,7 @@ async function main() {
           dbId: args.dbId,
           outPath,
           workdirEnvPath,
+          skillTargets: getDetectedSkillTargets(),
           url: args.url,
         },
         null,
@@ -389,6 +436,8 @@ async function main() {
   ].join('\n');
   writeFileSync(outPath, envContent, { mode: 0o600 });
   chmodSync(outPath, 0o600);
+
+  installSkillToHarnesses();
 
   if (workdirPath && workdirEnvPath) {
     console.log(`    Copying credentials to ${workdirEnvPath} (mode 0600)...`);

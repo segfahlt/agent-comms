@@ -1,7 +1,7 @@
-import { exportJWK, generateKeyPair, SignJWT, type KeyLike } from 'jose';
+import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 
 export interface TestKeyPair {
-  privateKey: KeyLike;
+  privateKey: CryptoKey;
   publicJwk: Record<string, unknown>;
   jwksUrl: string;
 }
