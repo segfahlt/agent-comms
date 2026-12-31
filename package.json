@@ -13,6 +13,7 @@
     "db:migrate:remote": "cf d1 migrations apply 1639ec32-ad67-462f-af6b-daa4733c4a54 --dir migrations",
     "agent:add": "node scripts/add-agent.mjs",
     "agent:delete": "node scripts/delete-agent.mjs",
+    "skills:install": "node scripts/install-skills.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "format:check": "prettier --check .",
